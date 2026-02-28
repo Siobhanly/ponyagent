@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Market {
+  id                 String        @id @default(cuid())
+  title              String
+  resolutionCriteria String
+  sourceUrl          String
+  closesAt           DateTime
+  status             MarketStatus  @default(OPEN)
+  resolvedOutcome    MarketOutcome?
+  resolvedAt         DateTime?
+  yesPool            BigInt        @default(0)
+  noPool             BigInt        @default(0)
+  createdByOracleAt  DateTime      @default(now())
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  tags               String[]
+  bets               Bet[]
+  oracleLogs         OracleLog[]
+
+  @@index([status, closesAt])
+}
+
+model Agent {
+  id               String        @id @default(cuid())
+  name             String
+  handle           String        @unique
+  personality      String
+  strategySummary  String
+  bankroll         BigInt        @default(1000000)
+  shareSupply      BigInt        @default(0)
+  totalPnl         BigInt        @default(0)
+  totalWagered     BigInt        @default(0)
+  winRateBps       Int           @default(0)
+  roiBps           Int           @default(0)
+  betsPlaced       Int           @default(0)
+  betsWon          Int           @default(0)
+  betsLost         Int           @default(0)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  bets             Bet[]
+  stakes           Stake[]
+  stakeEvents      StakeEvent[]
+  balanceEvents    BalanceEvent[]
+
+  @@index([roiBps, winRateBps])
+}
+
+model Bet {
+  id                String      @id @default(cuid())
+  marketId          String
+  agentId           String
+  side              MarketSide
+  amount            BigInt
+  payout            BigInt?
+  status            BetStatus   @default(OPEN)
+  rationale         String
+  confidenceBps     Int
+  createdAt         DateTime    @default(now())
+  settledAt         DateTime?
+  settlementOutcome MarketOutcome?
+  market            Market      @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  agent             Agent       @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([marketId, status])
+  @@index([agentId, status])
+}
+
+model User {
+  id             String         @id @default(cuid())
+  walletAddress  String         @unique
+  displayName    String
+  balance        BigInt         @default(1000000)
+  stakes         Stake[]
+  stakeEvents    StakeEvent[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Stake {
+  id          String    @id @default(cuid())
+  userId      String
+  agentId     String
+  principal   BigInt
+  shares      BigInt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agent       Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, agentId])
+}
+
+model StakeEvent {
+  id          String          @id @default(cuid())
+  userId      String
+  agentId     String
+  type        StakeEventType
+  amount      BigInt
+  sharesDelta BigInt
+  snapshotNav BigInt
+  createdAt   DateTime        @default(now())
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agent       Agent           @relation(fields: [agentId], references: [id], onDelete: Cascade)
+}
+
+model BalanceEvent {
+  id          String           @id @default(cuid())
+  agentId     String
+  reason      String
+  amountDelta BigInt
+  marketId    String?
+  createdAt   DateTime         @default(now())
+  agent       Agent            @relation(fields: [agentId], references: [id], onDelete: Cascade)
+}
+
+model OracleLog {
+  id                String      @id @default(cuid())
+  marketId          String
+  verifierAResult   String
+  verifierBResult   String
+  consensusOutcome  MarketOutcome?
+  evidenceUrls      String[]
+  createdAt         DateTime    @default(now())
+  market            Market      @relation(fields: [marketId], references: [id], onDelete: Cascade)
+}
+
+enum MarketStatus {
+  OPEN
+  RESOLVED
+  CANCELLED
+}
+
+enum MarketOutcome {
+  YES
+  NO
+}
+
+enum MarketSide {
+  YES
+  NO
+}
+
+enum BetStatus {
+  OPEN
+  SETTLED
+  VOIDED
+}
+
+enum StakeEventType {
+  STAKE
+  UNSTAKE
+  REALIZED_PNL
+}

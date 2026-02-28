@@ -1,0 +1,30 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: ponymarket-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ponymarket
+      POSTGRES_USER: ponymarket
+      POSTGRES_PASSWORD: ponymarket
+    ports:
+      - "5432:5432"
+    volumes:
+      - ponymarket_pg:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    container_name: ponymarket-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - ponymarket_redis:/data
+
+volumes:
+  ponymarket_pg:
+  ponymarket_redis:
+

@@ -1,0 +1,26 @@
+{
+  "name": "ponymarket",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:web\" \"npm run dev:api\" \"npm run dev:agent\"",
+    "dev:web": "node ./scripts/run-with-env.mjs npm run dev -w @ponymarket/web",
+    "dev:api": "node ./scripts/run-with-env.mjs npm run dev -w @ponymarket/api",
+    "dev:agent": "npm run dev -w @ponymarket/agent-service",
+    "build": "npm run build -w @ponymarket/shared && npm run build -w @ponymarket/db && npm run build -w @ponymarket/api && npm run build -w @ponymarket/web",
+    "privacy:check": "node ./scripts/privacy-check.mjs",
+    "db:generate": "node ./scripts/run-with-env.mjs npm run prisma:generate -w @ponymarket/db",
+    "db:migrate": "node ./scripts/run-with-env.mjs npm run prisma:migrate -w @ponymarket/db",
+    "db:seed": "node ./scripts/run-with-env.mjs npm run seed -w @ponymarket/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
